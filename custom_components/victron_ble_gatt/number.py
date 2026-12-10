@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from homeassistant.components.number import NumberDeviceClass, NumberEntity, NumberMode
-from homeassistant.const import UnitOfElectricCurrent
+from homeassistant.const import UnitOfElectricCurrent, UnitOfElectricPotential
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -25,6 +25,12 @@ async def async_setup_entry(
     coordinator = entry.runtime_data
     if coordinator.allow_control and r.CHARGE_CURRENT_LIMIT.vreg in coordinator.data.raw:
         async_add_entities([VictronCurrentLimit(coordinator)])
+    if (
+        coordinator.allow_control
+        and r.NIGHT_MODE.vreg in coordinator.data.raw
+        and r.PSU_VOLTAGE.vreg in coordinator.data.raw
+    ):
+        async_add_entities([VictronPsuVoltage(coordinator)])
 
 
 class VictronCurrentLimit(VictronEntity, NumberEntity):
@@ -52,5 +58,36 @@ class VictronCurrentLimit(VictronEntity, NumberEntity):
     async def async_set_native_value(self, value: float) -> None:
         try:
             await self.coordinator.async_write(r.CHARGE_CURRENT_LIMIT, round(value, 1))
+        except VictronSmartError as err:
+            raise HomeAssistantError(str(err)) from err
+
+
+class VictronPsuVoltage(VictronEntity, NumberEntity):
+    """Output voltage used when the Blue Smart charger runs as a power supply."""
+
+    _attr_translation_key = "power_supply_voltage"
+    _attr_device_class = NumberDeviceClass.VOLTAGE
+    _attr_native_unit_of_measurement = UnitOfElectricPotential.VOLT
+    _attr_native_step = 0.01
+    _attr_mode = NumberMode.BOX
+
+    def __init__(self, coordinator: VictronCoordinator) -> None:
+        super().__init__(coordinator, "power_supply_voltage")
+
+    @property
+    def native_min_value(self) -> float:
+        return self.coordinator.data.values.get(r.PSU_VOLTAGE_MIN.vreg) or 0.0
+
+    @property
+    def native_max_value(self) -> float:
+        return self.coordinator.data.values.get(r.PSU_VOLTAGE_MAX.vreg) or 100.0
+
+    @property
+    def native_value(self) -> float | None:
+        return self.coordinator.data.values.get(r.PSU_VOLTAGE.vreg)
+
+    async def async_set_native_value(self, value: float) -> None:
+        try:
+            await self.coordinator.async_write(r.PSU_VOLTAGE, round(value, 2))
         except VictronSmartError as err:
             raise HomeAssistantError(str(err)) from err

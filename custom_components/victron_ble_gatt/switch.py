@@ -24,6 +24,8 @@ async def async_setup_entry(
     coordinator = entry.runtime_data
     if coordinator.allow_control and r.DEVICE_MODE.vreg in coordinator.data.raw:
         async_add_entities([VictronChargingSwitch(coordinator)])
+    if coordinator.allow_control and r.NIGHT_MODE.vreg in coordinator.data.raw:
+        async_add_entities([VictronNightModeSwitch(coordinator)])
 
 
 class VictronChargingSwitch(VictronEntity, SwitchEntity):
@@ -50,3 +52,29 @@ class VictronChargingSwitch(VictronEntity, SwitchEntity):
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         await self._set(r.MODE_OFF)
+
+
+class VictronNightModeSwitch(VictronEntity, SwitchEntity):
+    """Blue Smart IP22 night mode: the charger drops to its low current for 8 hours."""
+
+    _attr_translation_key = "night_mode"
+
+    def __init__(self, coordinator: VictronCoordinator) -> None:
+        super().__init__(coordinator, "night_mode")
+
+    @property
+    def is_on(self) -> bool | None:
+        mode = self.coordinator.data.values.get(r.NIGHT_MODE.vreg)
+        return None if mode is None else mode == r.NIGHT_MODE_ON
+
+    async def _set(self, mode: int) -> None:
+        try:
+            await self.coordinator.async_write(r.NIGHT_MODE, mode)
+        except VictronSmartError as err:
+            raise HomeAssistantError(str(err)) from err
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await self._set(r.NIGHT_MODE_ON)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self._set(r.NIGHT_MODE_OFF)

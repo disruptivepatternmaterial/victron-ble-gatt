@@ -18,7 +18,7 @@ from .client import VictronSmartError
 from .const import DOMAIN
 from .coordinator import VictronCoordinator
 
-PLATFORMS = [Platform.NUMBER, Platform.SENSOR, Platform.SWITCH]
+PLATFORMS = [Platform.NUMBER, Platform.SELECT, Platform.SENSOR, Platform.SWITCH]
 
 type VictronConfigEntry = ConfigEntry[VictronCoordinator]
 

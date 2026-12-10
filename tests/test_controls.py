@@ -83,3 +83,38 @@ async def test_refused_write(hass: HomeAssistant, enable_bluetooth, mppt):
             "number", SERVICE_SET_VALUE, {ATTR_ENTITY_ID: NUMBER, ATTR_VALUE: 20}, blocking=True
         )
     assert hass.states.get(NUMBER).state == "70.0"
+
+
+async def test_blue_smart_charger_controls(hass: HomeAssistant, enable_bluetooth, mppt):
+    mppt.registers.update(
+        {
+            0xE001: bytes([0]),
+            0x0206: bytes([0]),
+            0xEDF1: bytes([4]),
+            0xEDE9: struct.pack("<H", 1420),
+            0x2211: struct.pack("<H", 1280),
+            0x2212: struct.pack("<H", 1750),
+            0xEDCB: struct.pack("<H", 150),
+        }
+    )
+    await _setup(hass, allow=True)
+    preset, function = "select.array1_charge_preset", "select.array1_function"
+    night, voltage = "switch.array1_night_mode", "number.array1_power_supply_voltage"
+    assert hass.states.get(preset).state == "li_ion"
+    assert hass.states.get(function).state == "charger"
+    assert hass.states.get(voltage).attributes["max"] == 17.5
+    for entity, option, vreg, raw in (
+        (preset, "high_recondition", 0xEDF1, bytes([3])),
+        (function, "power_supply", 0x0206, bytes([1])),
+    ):
+        await hass.services.async_call(
+            "select", "select_option", {ATTR_ENTITY_ID: entity, "option": option}, blocking=True
+        )
+        assert mppt.registers[vreg] == raw
+        assert hass.states.get(entity).state == option
+    await hass.services.async_call("switch", SERVICE_TURN_ON, {ATTR_ENTITY_ID: night}, blocking=True)
+    assert mppt.registers[0xE001] == bytes([2])
+    await hass.services.async_call(
+        "number", SERVICE_SET_VALUE, {ATTR_ENTITY_ID: voltage, ATTR_VALUE: 13.8}, blocking=True
+    )
+    assert mppt.registers[0xEDE9] == struct.pack("<H", 1380)

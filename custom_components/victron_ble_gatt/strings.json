@@ -274,11 +274,36 @@
     "switch": {
       "charging": {
         "name": "Charging"
+      },
+      "night_mode": {
+        "name": "Night mode"
       }
     },
     "number": {
       "charge_current_limit": {
         "name": "Charge current limit"
+      },
+      "power_supply_voltage": {
+        "name": "Power supply voltage"
+      }
+    },
+    "select": {
+      "charge_preset": {
+        "name": "Charge preset",
+        "state": {
+          "normal": "Normal",
+          "normal_recondition": "Normal + recondition",
+          "high": "High",
+          "high_recondition": "High + recondition",
+          "li_ion": "Li-ion"
+        }
+      },
+      "function": {
+        "name": "Function",
+        "state": {
+          "charger": "Charger",
+          "power_supply": "Power supply"
+        }
       }
     }
   },

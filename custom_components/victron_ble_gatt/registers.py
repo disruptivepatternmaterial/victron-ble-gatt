@@ -95,6 +95,27 @@ ABSORPTION_VOLTAGE = Register(0xEDF7, "un16", 100)
 FLOAT_VOLTAGE = Register(0xEDF6, "un16", 100)
 MAX_CHARGER_CURRENT = Register(0xEDDF, "un16", 10)
 
+# Blue Smart IP22 / Blue Power Charger settings (names and values from
+# VictronConnect 6.51's register catalog and its charger settings page)
+NIGHT_MODE = Register(0xE001, "un8")  # VE_REG_BPC_LOW_CURRENT_MODE: 0 off, 1 on, 2 night
+NIGHT_MODE_ON = 2
+NIGHT_MODE_OFF = 0
+DEVICE_FUNCTION = Register(0x0206, "un8")  # 0 charger, 1 power supply
+FUNCTION_CHARGER = 0
+FUNCTION_POWER_SUPPLY = 1
+BATTERY_TYPE = Register(0xEDF1, "un8")  # IP22 preset, see CHARGE_PRESETS
+PSU_VOLTAGE = Register(0xEDE9, "un16", 100)
+PSU_VOLTAGE_MIN = Register(0x2211, "un16", 100)
+PSU_VOLTAGE_MAX = Register(0x2212, "un16", 100)
+LOW_CURRENT = Register(0xEDCB, "un16", 10)  # charge current limit while in night mode
+CHARGE_PRESETS = {
+    0: "normal",
+    1: "normal_recondition",
+    2: "high",
+    3: "high_recondition",
+    4: "li_ion",
+}  # 255 = custom: readable, not offered for writing
+
 # Multi-tracker models (RS, 250/xx-Tr with several inputs)
 TRACKER_VOLTAGE = [Register(0xECCB + 0x10 * i, "un16", 100) for i in range(4)]
 TRACKER_CURRENT = [Register(0xECCD + 0x10 * i, "un16", 10) for i in range(4)]
@@ -113,7 +134,8 @@ LIVE = [
 ]
 SETTINGS = [
     BATTERY_VOLTAGE_SETTING, CHARGE_CURRENT_LIMIT, ABSORPTION_VOLTAGE,
-    FLOAT_VOLTAGE, MAX_CHARGER_CURRENT,
+    FLOAT_VOLTAGE, MAX_CHARGER_CURRENT, NIGHT_MODE, DEVICE_FUNCTION, BATTERY_TYPE,
+    PSU_VOLTAGE, PSU_VOLTAGE_MIN, PSU_VOLTAGE_MAX, LOW_CURRENT,
 ]
 IDENTITY = [PRODUCT_ID, APP_VERSION, SERIAL_NUMBER, MODEL_NAME, CUSTOM_NAME, CAPABILITIES, TRACKERS]
 TRACKERS_LIVE = TRACKER_VOLTAGE + TRACKER_CURRENT + TRACKER_POWER
