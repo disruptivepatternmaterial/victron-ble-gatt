@@ -23,8 +23,26 @@ REPLY_TIMEOUT = 8.0
 CREDIT_TIMEOUT = 3.0
 
 
+PATH_PENALTY = 4
+
+
 class VictronSmartError(Exception):
     """The device could not be reached or did not answer."""
+
+
+def _penalize_path(scanner: Any, address: str) -> None:
+    """Make Home Assistant prefer another scanner on the next connect.
+
+    The charger only talks over a path that holds its bond. Home Assistant picks
+    the scanner by RSSI and only counts failures that happen while connecting,
+    so a path that connects but is refused (insufficient authentication) would
+    be chosen again forever.
+    """
+    failures = getattr(scanner, "_connect_failures", None)
+    if isinstance(failures, dict):
+        # the scorer scales the penalty by the RSSI gap, so one count is too small to flip close paths
+        failures[address] = failures.get(address, 0) + PATH_PENALTY
+        _LOGGER.debug("%s penalized path %s, failures now %s", address, scanner, failures[address])
 
 
 class Session:
@@ -69,6 +87,10 @@ class Session:
             )
         except (BleakError, TimeoutError) as err:
             raise VictronSmartError(f"could not connect to {name}: {err}") from err
+        scanner = getattr(client, "_connected_scanner", None) or getattr(
+            getattr(client, "_backend", None), "_connected_scanner", None
+        )
+        _LOGGER.debug("%s connected via scanner %s", client.address, scanner)
         session = cls(client, trace)
         try:
             if pair:
@@ -80,6 +102,7 @@ class Session:
                     session._log(f"pair failed: {err!r}")
             await session._start()
         except BaseException:
+            _penalize_path(scanner, client.address)
             await session.close()
             raise
         return session
@@ -252,7 +275,7 @@ class Session:
         for instance in order or [0]:
             # the device ignores GetValues for an instance until it is subscribed
             await self.subscribe(instance)
-            values, _errors = await self.get_values(instance, probe_vregs, timeout=4)
+            values, _errors = await self.get_values(instance, probe_vregs, timeout=10)
             if values:
                 return instance
         return None

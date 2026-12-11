@@ -18,7 +18,7 @@ class VictronEntity(CoordinatorEntity[VictronCoordinator]):
         self._attr_unique_id = f"{address}_{key}"
         data = coordinator.data
         self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, address)},
+            identifiers={(DOMAIN, address), (CONNECTION_BLUETOOTH, address)},
             connections={(CONNECTION_BLUETOOTH, address)},
             name=coordinator.config_entry.title,
             manufacturer=MANUFACTURER,

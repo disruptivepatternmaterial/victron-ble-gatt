@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+from homeassistant.components import bluetooth
 from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
@@ -13,6 +14,7 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.const import (
+    SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
     EntityCategory,
     UnitOfElectricCurrent,
     UnitOfElectricPotential,
@@ -287,6 +289,7 @@ async def async_setup_entry(
 
     add_new()
     entry.async_on_unload(coordinator.async_add_listener(add_new))
+    async_add_entities([VictronSignalStrength(coordinator)])
 
 
 class VictronSensor(VictronEntity, SensorEntity):
@@ -305,3 +308,20 @@ class VictronSensor(VictronEntity, SensorEntity):
         if self.entity_description.attrs_fn is None:
             return None
         return self.entity_description.attrs_fn(self.coordinator.data)
+
+
+class VictronSignalStrength(VictronEntity, SensorEntity):
+    """RSSI of the charger's latest advertisement, as the core Victron BLE integration reports it."""
+
+    _attr_device_class = SensorDeviceClass.SIGNAL_STRENGTH
+    _attr_native_unit_of_measurement = SIGNAL_STRENGTH_DECIBELS_MILLIWATT
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator: VictronCoordinator) -> None:
+        super().__init__(coordinator, "signal_strength")
+
+    @property
+    def native_value(self) -> int | None:
+        info = bluetooth.async_last_service_info(self.hass, self.coordinator.address, connectable=False)
+        return info.rssi if info is not None else None

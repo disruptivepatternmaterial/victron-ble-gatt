@@ -139,7 +139,8 @@ class VictronCoordinator(DataUpdateCoordinator[VictronData]):
                 devices = await session.get_devices()
                 _LOGGER.debug("%s device list %s", self.address, devices)
                 self._instance = await session.find_charger(
-                    devices, [r.ERROR_CODE.vreg, r.BATTERY_VOLTAGE.vreg]
+                    devices,
+                    [r.ERROR_CODE.vreg, r.BATTERY_VOLTAGE.vreg, r.BATTERY_VOLTAGE_SETTING.vreg, r.BATTERY_TYPE.vreg, r.MAX_CHARGER_CURRENT.vreg],
                 )
                 if self._instance is None:
                     raise VictronSmartError(f"no solar charger found in device list {devices}")
